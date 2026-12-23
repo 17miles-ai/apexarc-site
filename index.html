@@ -1074,6 +1074,54 @@ function checkPublicAml(addr, chain) {
   });
 }
 
+function checkGoPlus(addr, chain) {
+  var chainId = chain === "TRON" ? "728126428" : "1";
+  return fetch("https://api.gopluslabs.io/api/v1/address_security/" +
+    encodeURIComponent(addr) + "?chain_id=" + chainId)
+    .then(function (r) {
+      if (!r.ok) throw new Error("http " + r.status);
+      return r.json();
+    })
+    .then(function (j) {
+      if (!j || j.code !== 1 || !j.result || typeof j.result !== "object") {
+        throw new Error("bad goplus response");
+      }
+      return j.result;
+    });
+}
+/* severity: 3 = reject, 2 = high risk, 1 = review */
+var GOPLUS_FIELDS = [
+  ["sanctioned", "Sanctioned", 3],
+  ["stealing_attack", "Stealing attack", 2],
+  ["phishing_activities", "Phishing activities", 2],
+  ["cybercrime", "Cybercrime", 2],
+  ["money_laundering", "Money laundering", 2],
+  ["financial_crime", "Financial crime", 2],
+  ["darkweb_transactions", "Darkweb transactions", 2],
+  ["mixer", "Mixer", 2],
+  ["blackmail_activities", "Blackmail activities", 2],
+  ["blacklist_doubt", "Blacklist doubt", 1],
+  ["fake_kyc", "Fake KYC", 1],
+  ["honeypot_related_address", "Honeypot-related address", 1],
+  ["malicious_mining_activities", "Malicious mining activities", 1],
+  ["gas_abuse", "Gas abuse", 1],
+  ["number_of_malicious_contracts_created", "Malicious contracts created", 1]
+];
+function goplusFlags(result) {
+  var flagged = [], severity = 0;
+  GOPLUS_FIELDS.forEach(function (f) {
+    var raw = result ? result[f[0]] : null;
+    var hit = f[0] === "number_of_malicious_contracts_created"
+      ? Number(raw) > 0
+      : String(raw) === "1";
+    if (hit) {
+      flagged.push({ field: f[0], label: f[1], severity: f[2], value: raw });
+      if (f[2] > severity) severity = f[2];
+    }
+  });
+  return { flagged: flagged, severity: severity };
+}
+
 function fmtPct(v) {
   if (v == null || isNaN(Number(v))) return "\u2014";
   var n = Number(v);
@@ -1150,7 +1198,7 @@ function kvHtml(rows) {
   }).join("");
 }
 
-function renderRiskResults(addr, chain, aml, amlError, tether) {
+function renderRiskResults(addr, chain, aml, amlError, tether, goplus, goplusError) {
   var entity = null, notFound = false;
   if (aml) {
     var entities = aml.entities || aml.results || [];
@@ -1168,29 +1216,52 @@ function renderRiskResults(addr, chain, aml, amlError, tether) {
   var blacklisted = tether === "blacklisted";
   var frozen = breakdown.frozen_direct === true;
 
+  var gp = goplus ? goplusFlags(goplus) : null;
+  var gpFlagged = gp ? gp.flagged : [];
+  var gpSanctioned = gpFlagged.some(function (f) { return f.field === "sanctioned"; });
+
   var verdict, vClass, reasons = [];
   if (blacklisted) reasons.push("This address is on the Tether (USDT) blacklist \u2014 USDT at this address is frozen by the issuer.");
-  if (sanctioned) reasons.push("Risk intelligence flags this address under sanctions / legal status.");
+  if (gpSanctioned) reasons.push("GoPlus flags this address as sanctioned.");
+  if (sanctioned) reasons.push("PublicAML flags this address under sanctions / legal status.");
   if (frozen) reasons.push("Direct exposure to frozen funds was detected.");
   if (score != null) reasons.push("PublicAML risk score: " + Math.round(score) + " / 100" + (level ? " (" + level + ")" : "") + ".");
+  var gpOtherLabels = gpFlagged.filter(function (f) { return f.field !== "sanctioned"; })
+    .map(function (f) { return f.label; });
+  if (gpOtherLabels.length) reasons.push("GoPlus flagged labels: " + gpOtherLabels.join(", ") + ".");
+  if (gp && !gpFlagged.length) reasons.push("GoPlus found no malicious labels for this address.");
+  if (notFound) reasons.push("PublicAML has no history for this address \u2014 unknown there is not the same as clean.");
+  if (amlError && gp) reasons.push("PublicAML risk score unavailable \u2014 this verdict is based on the GoPlus and Tether results below.");
 
-  if (blacklisted || sanctioned || frozen || (score != null && score >= 90)) {
+  /* Worst verdict across Tether, PublicAML and GoPlus wins. */
+  var severity = 0, hasBasis = false;
+  if (blacklisted || sanctioned || frozen) { severity = 3; hasBasis = true; }
+  if (score != null) {
+    hasBasis = true;
+    severity = Math.max(severity, score >= 90 ? 3 : score >= 60 ? 2 : score >= 25 ? 1 : 0);
+  }
+  if (gp) { hasBasis = true; severity = Math.max(severity, gp.severity); }
+
+  if (severity >= 3) {
     verdict = "Reject \u2014 do not accept funds"; vClass = "verdict-reject";
-  } else if (score != null && score >= 60) {
+  } else if (severity === 2) {
     verdict = "High risk \u2014 manual review required"; vClass = "verdict-high";
-  } else if (score != null && score >= 25) {
+  } else if (severity === 1) {
     verdict = "Review before accepting"; vClass = "verdict-review";
-  } else if (score != null && tether === "clear") {
+  } else if (hasBasis && tether === "clear") {
     verdict = "No major flags found"; vClass = "verdict-ok";
-    reasons.push("No Tether blacklist match, and no major risk flags in the intelligence data. This is not a guarantee \u2014 see the note below.");
-  } else if (notFound && tether === "clear") {
+    reasons.push("No Tether blacklist match, and no major risk flags in the available intelligence data. This is not a guarantee \u2014 see the note below.");
+  } else if (notFound && !gp && tether === "clear") {
     verdict = "No data \u2014 treat with caution"; vClass = "verdict-unknown";
-    reasons.push("No data \u2014 unknown, not the same as clean. This address has no history in the intelligence database, and it is not on the Tether blacklist.");
+    reasons.push("It is not on the Tether blacklist, but there is no intelligence history to clear it.");
   } else {
     verdict = "Screening incomplete \u2014 manual review required"; vClass = "verdict-unknown";
     if (tether === "unknown") reasons.push("The Tether blacklist check could not be verified.");
-    if (amlError) reasons.push("Risk intelligence could not be retrieved for this check.");
-    if (notFound) reasons.push("No data \u2014 unknown, not the same as clean.");
+    if (amlError && !gp) reasons.push("PublicAML risk intelligence could not be retrieved for this check.");
+    if (goplusError && score == null) reasons.push("GoPlus labels could not be retrieved for this check.");
+  }
+  if (severity > 0 && tether === "unknown") {
+    reasons.push("Note: the Tether blacklist check could not be verified for this address.");
   }
 
   var html = '<div class="verdict ' + vClass + '"><p class="v-label">Verdict</p><h3>' +
@@ -1218,17 +1289,32 @@ function renderRiskResults(addr, chain, aml, amlError, tether) {
   if (labelText) profileRows.push(["Label", labelText]);
   profileRows = profileRows.concat(rows);
 
+  var goplusPanel = '<div class="risk-panel"><h4>GoPlus address labels</h4>';
+  if (gp && gpFlagged.length) {
+    goplusPanel += gpFlagged.map(function (f) {
+      var val = f.field === "number_of_malicious_contracts_created"
+        ? "Flagged (" + esc(f.value) + ")" : "Flagged";
+      return '<div class="kv"><dt>' + esc(f.label) + '</dt><dd class="flag-yes">' + val + "</dd></div>";
+    }).join("");
+  } else if (gp) {
+    goplusPanel += '<div class="kv"><dt>Malicious labels</dt><dd class="flag-no">No malicious labels found</dd></div>';
+  } else {
+    goplusPanel += "<p>GoPlus labels could not be retrieved for this check.</p>";
+  }
+  goplusPanel += "<p>Sanctions, phishing, mixer, darkweb and other malicious-activity labels from the GoPlus Address Security API.</p></div>";
+
   html += '<div class="risk-grid">' +
     '<div class="risk-panel"><h4>Tether blacklist (USDT)</h4>' +
       '<div class="kv"><dt>Blacklisted</dt><dd class="' + tetherClass + '">' + tetherText + "</dd></div>" +
       '<div class="kv"><dt>Chain</dt><dd>' + (chain === "TRON" ? "TRON" : "Ethereum") + "</dd></div>" +
       "<p>Checked directly against the USDT contract's <span style=\"font-family:'IBM Plex Mono',monospace\">isBlackListed</span> function" +
       (chain === "TRON" ? " via TronGrid." : " via a public Ethereum RPC.") + "</p></div>" +
+    goplusPanel +
     '<div class="risk-panel"><h4>Exposure breakdown</h4>' +
       (entity ? kvHtml(exposureRows)
         : "<p>" + (amlError
-            ? 'Risk intelligence was unavailable for this check. You can run the same address directly at <a href="https://publicaml.org" target="_blank" rel="noopener">publicaml.org</a>.'
-            : "No data \u2014 unknown, not the same as clean. This address does not appear in the intelligence database.") + "</p>") +
+            ? 'PublicAML risk intelligence was unavailable for this check, so no exposure breakdown is shown. You can run the same address directly at <a href="https://publicaml.org" target="_blank" rel="noopener">publicaml.org</a>.'
+            : "No data \u2014 unknown, not the same as clean. This address does not appear in the PublicAML intelligence database.") + "</p>") +
     "</div>";
 
   if (profileRows.length) {
@@ -1279,7 +1365,7 @@ function renderAddressCheck() {
         '<span class="here">Address Risk Check</span></nav>' +
       '<p class="detail-num">01 \u2014 OTC Markets \u00b7 Tool</p>' +
       "<h1>Address Risk Check</h1>" +
-      '<p class="detail-lede">Screen a TRON or Ethereum address before you send or accept USDT or USDC. The check combines public risk intelligence from PublicAML with a direct query of the Tether (USDT) blacklist, and returns a clear verdict.</p>' +
+      '<p class="detail-lede">Screen a TRON or Ethereum address before you send or accept USDT or USDC. The check combines public risk intelligence from PublicAML, malicious-activity labels from GoPlus, and a direct query of the Tether (USDT) blacklist, and returns a clear verdict.</p>' +
       '<div class="detail-actions"><a class="btn btn-ghost" href="#/otc">\u2190 Back to OTC Markets</a></div>' +
     "</div></div>" +
 
@@ -1296,7 +1382,7 @@ function renderAddressCheck() {
           'placeholder="T\u2026 (TRON) or 0x\u2026 (Ethereum)" aria-label="Wallet address">' +
         '<button class="btn btn-primary risk-check-btn" type="submit" id="riskCheckBtn">Check address</button>' +
       "</form>" +
-      '<p class="risk-hint">Checks run in your browser. The address you enter is sent only to PublicAML for risk intelligence and to a public RPC endpoint (TronGrid or Ethereum) to query the Tether blacklist contract. ApexArc does not receive or store it.</p>' +
+      '<p class="risk-hint">Checks run in your browser. The address you enter is sent only to PublicAML and GoPlus for risk intelligence, and to a public RPC endpoint (TronGrid or Ethereum) to query the Tether blacklist contract. ApexArc does not receive or store it.</p>' +
       '<div id="riskError" hidden></div>' +
       '<div class="risk-results" id="riskResults" hidden aria-live="polite"></div>' +
     "</div></div></section>" +
@@ -1346,29 +1432,40 @@ function renderAddressCheck() {
     btn.disabled = true;
     btn.textContent = "Checking\u2026";
     resultsEl.hidden = false;
-    resultsEl.innerHTML = '<p class="risk-hint" style="margin:0">Querying PublicAML and the Tether blacklist contract\u2026</p>';
+    resultsEl.innerHTML = '<p class="risk-hint" style="margin:0">Querying PublicAML, GoPlus and the Tether blacklist contract\u2026</p>';
 
     var amlPromise = checkPublicAml(addr, chain).then(
       function (data) { return { data: data, error: null }; },
       function (err) { return { data: null, error: err && err.message ? err.message : "network" }; }
     );
+    var goplusPromise = checkGoPlus(addr, chain).then(
+      function (data) { return { data: data, error: null }; },
+      function (err) { return { data: null, error: err && err.message ? err.message : "network" }; }
+    );
     var tetherPromise = chain === "TRON" ? checkTetherTron(addr) : checkTetherEth(addr);
 
-    Promise.all([amlPromise, tetherPromise]).then(function (res) {
-      var aml = res[0], tether = res[1];
+    Promise.all([amlPromise, tetherPromise, goplusPromise]).then(function (res) {
+      var aml = res[0], tether = res[1], goplus = res[2];
       if (aml.error) {
         var msg = aml.error === "rate"
-          ? "PublicAML rate limit reached \u2014 risk intelligence is temporarily unavailable. The Tether blacklist result below still applies; please retry shortly, or run the address directly at "
+          ? "PublicAML rate limit reached \u2014 the PublicAML risk score is unavailable for this check."
           : aml.error === "auth401"
-            ? "Risk intelligence requires a different network/key from this connection (PublicAML returned 401), so it is unavailable here. The Tether blacklist result below still applies; please run the address directly at "
+            ? "PublicAML returned 401 from this connection \u2014 the PublicAML risk score is unavailable here."
             : aml.error === "auth"
-              ? "PublicAML declined the request (authorisation) \u2014 risk intelligence is unavailable right now. The Tether blacklist result below still applies; you can also run the address directly at "
-              : "Risk intelligence could not be retrieved (network or service error). The Tether blacklist result below still applies; you can also run the address directly at ";
+              ? "PublicAML declined the request (authorisation) \u2014 the PublicAML risk score is unavailable right now."
+              : "The PublicAML risk score could not be retrieved (network or service error).";
+        msg += goplus.data && tether !== "unknown"
+          ? " The verdict below is based on GoPlus address labels and the Tether blacklist. You can also run the address directly at "
+          : goplus.data
+            ? " The GoPlus labels below still apply, but the Tether blacklist could not be verified. You can also run the address directly at "
+            : tether !== "unknown"
+              ? " GoPlus labels were also unavailable; the Tether blacklist result below still applies. You can also run the address directly at "
+              : " GoPlus labels were also unavailable and the Tether blacklist could not be verified. You can also run the address directly at ";
         errorEl.className = "risk-error";
         errorEl.innerHTML = esc(msg) + '<a href="https://publicaml.org" target="_blank" rel="noopener">publicaml.org</a>.';
         errorEl.hidden = false;
       }
-      resultsEl.innerHTML = renderRiskResults(addr, chain, aml.data, aml.error, tether);
+      resultsEl.innerHTML = renderRiskResults(addr, chain, aml.data, aml.error, tether, goplus.data, goplus.error);
       btn.disabled = false;
       btn.textContent = "Check address";
     });
