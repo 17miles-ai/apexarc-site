@@ -1013,15 +1013,30 @@ function pad32(hex) { while (hex.length < 64) hex = "0" + hex; return hex; }
 
 function checkTetherEth(addr) {
   var data = "0xe47d6060" + pad32(addr.slice(2).toLowerCase());
-  return fetch("https://eth.llamarpc.com", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_call",
-      params: [{ to: USDT_ETH, data: data }, "latest"] })
-  }).then(function (r) { return r.json(); }).then(function (j) {
-    if (!j || typeof j.result !== "string") throw new Error("bad rpc response");
-    return /1$/.test(j.result) ? "blacklisted" : "clear";
-  }).catch(function () { return "unknown"; });
+  var rpcs = [
+    "https://cloudflare-eth.com",
+    "https://ethereum-rpc.publicnode.com",
+    "https://rpc.ankr.com/eth",
+    "https://eth.llamarpc.com"
+  ];
+  function attempt(i) {
+    if (i >= rpcs.length) return Promise.resolve("unknown");
+    return fetch(rpcs[i], {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_call",
+        params: [{ to: USDT_ETH, data: data }, "latest"] })
+    }).then(function (r) {
+      if (!r.ok) throw new Error("rpc http " + r.status);
+      return r.json();
+    }).then(function (j) {
+      if (!j || typeof j.result !== "string" || !/^0x[0-9a-fA-F]+$/.test(j.result)) {
+        throw new Error("bad rpc response");
+      }
+      return /1$/.test(j.result) ? "blacklisted" : "clear";
+    }).catch(function () { return attempt(i + 1); });
+  }
+  return attempt(0);
 }
 function checkTetherTron(addr) {
   var hex = tronAddressHex(addr);
@@ -1051,7 +1066,8 @@ function checkPublicAml(addr, chain) {
       top_n: 5
     })
   }).then(function (r) {
-    if (r.status === 401 || r.status === 403) throw new Error("auth");
+    if (r.status === 401) throw new Error("auth401");
+    if (r.status === 403) throw new Error("auth");
     if (r.status === 429) throw new Error("rate");
     if (!r.ok) throw new Error("http " + r.status);
     return r.json();
@@ -1343,9 +1359,11 @@ function renderAddressCheck() {
       if (aml.error) {
         var msg = aml.error === "rate"
           ? "PublicAML rate limit reached \u2014 risk intelligence is temporarily unavailable. The Tether blacklist result below still applies; please retry shortly, or run the address directly at "
-          : aml.error === "auth"
-            ? "PublicAML declined the request (authorisation) \u2014 risk intelligence is unavailable right now. The Tether blacklist result below still applies; you can also run the address directly at "
-            : "Risk intelligence could not be retrieved (network or service error). The Tether blacklist result below still applies; you can also run the address directly at ";
+          : aml.error === "auth401"
+            ? "Risk intelligence requires a different network/key from this connection (PublicAML returned 401), so it is unavailable here. The Tether blacklist result below still applies; please run the address directly at "
+            : aml.error === "auth"
+              ? "PublicAML declined the request (authorisation) \u2014 risk intelligence is unavailable right now. The Tether blacklist result below still applies; you can also run the address directly at "
+              : "Risk intelligence could not be retrieved (network or service error). The Tether blacklist result below still applies; you can also run the address directly at ";
         errorEl.className = "risk-error";
         errorEl.innerHTML = esc(msg) + '<a href="https://publicaml.org" target="_blank" rel="noopener">publicaml.org</a>.';
         errorEl.hidden = false;
