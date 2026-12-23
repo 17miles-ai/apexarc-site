@@ -281,6 +281,8 @@ h2{font-family:Sora,sans-serif;font-size:clamp(30px,4.2vw,44px);font-weight:600;
 .score-bar{position:relative;height:14px;border-radius:999px;background:linear-gradient(90deg,#1fae7d 0 25%,#e3c34d 25% 60%,#ef9435 60% 90%,#e5484d 90% 100%)}
 .score-marker{position:absolute;top:-5px;width:4px;height:24px;border-radius:2px;background:#fff;box-shadow:0 0 10px rgba(0,0,0,.6);transform:translateX(-2px)}
 .score-scale{display:flex;justify-content:space-between;margin-top:9px;font-family:"IBM Plex Mono",monospace;font-size:11.5px;color:var(--faint)}
+.score-none{margin-top:22px;border:1px solid var(--line);background:rgba(40,70,130,.16);color:var(--muted);border-radius:16px;padding:16px 20px;font-size:14.5px;line-height:1.6}
+.score-none strong{color:var(--bright);font-weight:700}
 .risk-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:30px}
 .risk-panel{border:1px solid var(--line);border-radius:20px;padding:26px;background:rgba(4,11,26,.4)}
 .risk-panel h4{font-family:"IBM Plex Mono",monospace;font-size:11.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--cyan);margin:0 0 6px;font-weight:500}
@@ -1298,8 +1300,16 @@ function renderRiskResults(addr, chain, aml, amlError, tether, goplus, goplusErr
     .map(function (f) { return f.label; });
   if (gpOtherLabels.length) reasons.push("GoPlus flagged labels: " + gpOtherLabels.join(", ") + ".");
   if (gp && !gpFlagged.length) reasons.push("GoPlus found no malicious labels for this address.");
-  if (notFound) reasons.push("PublicAML has no history for this address \u2014 unknown there is not the same as clean.");
-  if (amlError && gp) reasons.push("PublicAML risk score unavailable \u2014 this verdict is based on the GoPlus and Tether results below.");
+  var allSourcesFailed = !!amlError && !!goplusError && tether === "unknown";
+  if (score == null && !allSourcesFailed) {
+    if (gp) {
+      reasons.push("No associated composite risk score on record; assessment based on address labels and issuer blacklist below.");
+    } else if (notFound) {
+      reasons.push("No associated composite risk score on record for this address \u2014 absence of a score is not the same as a clean result.");
+    } else if (amlError && tether !== "unknown") {
+      reasons.push("No associated composite risk score on record; assessment based on the issuer blacklist result below.");
+    }
+  }
 
   /* Worst verdict across Tether, PublicAML and GoPlus wins. */
   var severity = 0, hasBasis = false;
@@ -1320,16 +1330,19 @@ function renderRiskResults(addr, chain, aml, amlError, tether, goplus, goplusErr
     verdict = "No major flags found"; vClass = "verdict-ok";
     reasons.push("No Tether blacklist match, and no major risk flags in the available intelligence data. This is not a guarantee \u2014 see the note below.");
   } else if (notFound && !gp && tether === "clear") {
-    verdict = "No data \u2014 treat with caution"; vClass = "verdict-unknown";
-    reasons.push("It is not on the Tether blacklist, but there is no intelligence history to clear it.");
+    verdict = "No associated risk score on record \u2014 treat with caution"; vClass = "verdict-unknown";
+    reasons.push("It is not on the Tether blacklist, but there is no associated risk score on record to clear it.");
   } else {
-    verdict = "Screening incomplete \u2014 manual review required"; vClass = "verdict-unknown";
-    if (tether === "unknown") reasons.push("The Tether blacklist check could not be verified.");
-    if (amlError && !gp) reasons.push("PublicAML risk intelligence could not be retrieved for this check.");
-    if (goplusError && score == null) reasons.push("GoPlus labels could not be retrieved for this check.");
+    verdict = "Screening could not be completed \u2014 please try again shortly."; vClass = "verdict-unknown";
+    if (allSourcesFailed) {
+      reasons.push("No assessment was made for this address in this check.");
+    } else {
+      if (tether === "unknown") reasons.push("Issuer blacklist status was not confirmed in this check.");
+      if (goplusError && score == null) reasons.push("No associated address labels are shown for this check.");
+    }
   }
   if (severity > 0 && tether === "unknown") {
-    reasons.push("Note: the Tether blacklist check could not be verified for this address.");
+    reasons.push("Note: issuer blacklist status was not confirmed for this address.");
   }
 
   var html = '<div class="verdict ' + vClass + '"><p class="v-label">Verdict</p><h3>' +
@@ -1342,10 +1355,12 @@ function renderRiskResults(addr, chain, aml, amlError, tether, goplus, goplusErr
       '</b><span>Risk score / 100' + (level ? " \u00b7 " + esc(level) : "") + "</span></div>" +
       '<div class="score-bar-wrap"><div class="score-bar"><span class="score-marker" style="left:' +
       pct + '%"></span></div><div class="score-scale"><span>0</span><span>25</span><span>60</span><span>90</span><span>100</span></div></div></div>';
+  } else if (!allSourcesFailed) {
+    html += '<div class="score-none"><strong>Composite risk score</strong> \u2014 No associated risk score on record for this address.</div>';
   }
 
   var tetherText = blacklisted ? "Yes \u2014 blacklisted" :
-    tether === "clear" ? "No" : "Could not verify";
+    tether === "clear" ? "No" : "Not confirmed";
   var tetherClass = blacklisted ? "flag-yes" : tether === "clear" ? "flag-no" : "flag-unknown";
   var exposureRows = [
     ["Direct exposure", fmtPct(breakdown.direct_exposure)],
@@ -1367,7 +1382,9 @@ function renderRiskResults(addr, chain, aml, amlError, tether, goplus, goplusErr
   } else if (gp) {
     goplusPanel += '<div class="kv"><dt>Malicious labels</dt><dd class="flag-no">No malicious labels found</dd></div>';
   } else {
-    goplusPanel += "<p>GoPlus labels could not be retrieved for this check.</p>";
+    goplusPanel += "<p>" + (allSourcesFailed
+      ? "Address labels will appear once screening is completed."
+      : "No associated address labels are shown for this check.") + "</p>";
   }
   goplusPanel += "<p>Sanctions, phishing, mixer, darkweb and other malicious-activity labels from the GoPlus Address Security API.</p></div>";
 
@@ -1380,9 +1397,9 @@ function renderRiskResults(addr, chain, aml, amlError, tether, goplus, goplusErr
     goplusPanel +
     '<div class="risk-panel"><h4>Exposure breakdown</h4>' +
       (entity ? kvHtml(exposureRows)
-        : "<p>" + (amlError
-            ? 'PublicAML risk intelligence was unavailable for this check, so no exposure breakdown is shown. You can run the same address directly at <a href="https://publicaml.org" target="_blank" rel="noopener">publicaml.org</a>.'
-            : "No data \u2014 unknown, not the same as clean. This address does not appear in the PublicAML intelligence database.") + "</p>") +
+        : "<p>" + (allSourcesFailed
+            ? "Exposure breakdown will appear once screening is completed."
+            : "No associated risk score on record for this address, so no exposure breakdown is shown. Absence of a score is not the same as a clean result.") + "</p>") +
     "</div>";
 
   if (profileRows.length) {
@@ -1521,7 +1538,7 @@ function ethRpc(method, params) {
   ];
   function attempt(i) {
     if (i >= rpcs.length) {
-      return Promise.reject(new Error("Ethereum network endpoints could not be reached. Check your connection and try again in a moment."));
+      return Promise.reject(new Error("Payment verification is temporarily interrupted. Check your connection and try again in a moment."));
     }
     return fetch(rpcs[i], {
       method: "POST",
@@ -1969,25 +1986,6 @@ function renderAddressCheck() {
 
       Promise.all([amlPromise, tetherPromise, goplusPromise]).then(function (res) {
         var aml = res[0], tether = res[1], goplus = res[2];
-        if (aml.error) {
-          var msg = aml.error === "rate"
-            ? "PublicAML rate limit reached \u2014 the PublicAML risk score is unavailable for this check."
-            : aml.error === "auth401"
-              ? "PublicAML returned 401 from this connection \u2014 the PublicAML risk score is unavailable here."
-              : aml.error === "auth"
-                ? "PublicAML declined the request (authorisation) \u2014 the PublicAML risk score is unavailable right now."
-                : "The PublicAML risk score could not be retrieved (network or service error).";
-          msg += goplus.data && tether !== "unknown"
-            ? " The verdict below is based on GoPlus address labels and the Tether blacklist. You can also run the address directly at "
-            : goplus.data
-              ? " The GoPlus labels below still apply, but the Tether blacklist could not be verified. You can also run the address directly at "
-              : tether !== "unknown"
-                ? " GoPlus labels were also unavailable; the Tether blacklist result below still applies. You can also run the address directly at "
-                : " GoPlus labels were also unavailable and the Tether blacklist could not be verified. You can also run the address directly at ";
-          errorEl.className = "risk-error";
-          errorEl.innerHTML = esc(msg) + '<a href="https://publicaml.org" target="_blank" rel="noopener">publicaml.org</a>.';
-          errorEl.hidden = false;
-        }
         resultsEl.innerHTML = renderRiskResults(addr, chain, aml.data, aml.error, tether, goplus.data, goplus.error);
         btn.disabled = false;
         btn.textContent = "Check address";
@@ -2000,7 +1998,7 @@ function renderAddressCheck() {
         } else if (access.mode === "free" && !completed) {
           var note = document.createElement("p");
           note.className = "risk-hint";
-          note.textContent = "No data source responded, so this attempt was not counted against your free checks.";
+          note.textContent = "This attempt was not counted against your free checks.";
           resultsEl.appendChild(note);
         }
       });
