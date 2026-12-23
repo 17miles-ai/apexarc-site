@@ -306,6 +306,54 @@ h2{font-family:Sora,sans-serif;font-size:clamp(30px,4.2vw,44px);font-weight:600;
   .risk-panel .kv{flex-direction:column;gap:3px}.risk-panel .kv dd{text-align:left}
 }
 
+/* ---------- Access gating (free checks / paywall / key code) ---------- */
+.access-bar{margin-top:28px;border:1px solid var(--line);border-radius:18px;padding:18px 20px;background:rgba(4,11,26,.4);display:flex;gap:14px 18px;align-items:center;flex-wrap:wrap}
+.access-bar .access-label{font-family:"IBM Plex Mono",monospace;font-size:11.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--cyan);flex:none}
+.access-email{flex:1 1 250px;min-width:0;background:rgba(4,11,26,.65);border:1px solid var(--line2);border-radius:999px;color:var(--ink);font:inherit;font-size:15px;min-height:48px;padding:0 20px}
+.access-email::placeholder{color:var(--faint)}
+.access-email:focus{outline:2px solid var(--cyan);outline-offset:2px;border-color:var(--cyan)}
+.access-status{font-size:14px;line-height:1.55;color:var(--muted);flex:1 1 220px;min-width:0}
+.access-status strong{color:var(--bright)}
+.access-status .st-ok{color:#a7ecd2;font-weight:700}
+.access-status .st-warn{color:#f2dd9a;font-weight:700}
+.subscribe-toggle{flex:none;background:none;border:1px solid var(--line2);color:var(--bright);border-radius:999px;padding:0 18px;min-height:44px;font-weight:700;font-size:14px}
+.subscribe-toggle:hover{border-color:var(--cyan);color:#fff}
+.paywall{margin-top:30px;border:1px solid rgba(87,200,255,.55);border-radius:20px;padding:28px;background:radial-gradient(560px 260px at 90% -10%,rgba(47,140,255,.26),transparent 60%),rgba(4,11,26,.45)}
+.paywall h3{font-family:Sora,sans-serif;font-size:22px;font-weight:700;letter-spacing:-.02em;margin:0;line-height:1.25}
+.paywall .pay-price{color:var(--bright)}
+.paywall p{color:#c3d3ee;font-size:14.5px;line-height:1.65;margin:12px 0 0;max-width:720px}
+.paywall p.pay-note{color:var(--faint);font-size:13px}
+.pay-step{font-family:"IBM Plex Mono",monospace;font-size:11.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--cyan);margin:24px 0 0}
+.pay-addr-row{display:flex;gap:12px 16px;align-items:center;flex-wrap:wrap;border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-top:12px;background:rgba(4,11,26,.55)}
+.pay-chain{flex:none;font-weight:700;font-size:13px;letter-spacing:.04em;color:#fff;border:1px solid var(--line2);border-radius:999px;padding:6px 13px}
+.pay-addr{flex:1 1 280px;min-width:0;font-family:"IBM Plex Mono",monospace;font-size:13.5px;line-height:1.5;color:#e6efff;word-break:break-all}
+.copy-btn{flex:none;background:rgba(47,140,255,.16);border:1px solid rgba(87,200,255,.55);color:var(--bright);border-radius:999px;padding:0 18px;min-height:42px;font-weight:700;font-size:13.5px}
+.copy-btn:hover{background:var(--blue);color:#fff}
+.pay-msg{margin-top:18px;border-radius:16px;padding:15px 19px;font-size:14.5px;line-height:1.6}
+.pay-msg-err{border:1px solid rgba(255,120,120,.5);background:rgba(120,20,20,.18);color:#ffd7d7}
+.pay-msg-ok{border:1px solid rgba(90,220,170,.55);background:rgba(15,110,80,.20);color:#c9f5e3}
+.keycode{margin-top:26px;border-top:1px solid var(--line);padding-top:22px}
+.keycode h4{font-family:Sora,sans-serif;font-size:16px;font-weight:600;letter-spacing:-.01em;margin:0}
+.keycode p{color:var(--faint);font-size:13.5px;line-height:1.6;margin:7px 0 0;max-width:640px}
+.keycode-form{display:flex;gap:12px;margin-top:14px;flex-wrap:wrap}
+.keycode-input{flex:1 1 240px;min-width:0;background:rgba(4,11,26,.65);border:1px solid var(--line2);border-radius:999px;color:var(--ink);font-family:"IBM Plex Mono",monospace;font-size:15px;min-height:50px;padding:0 22px}
+.keycode-input::placeholder{color:var(--faint);font-family:Manrope,sans-serif}
+.keycode-input:focus{outline:2px solid var(--cyan);outline-offset:2px;border-color:var(--cyan)}
+.keycode-btn{flex:none;min-height:50px;padding:0 28px}
+.keycode-active{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:14px;color:#a7ecd2;font-size:14.5px;font-weight:600}
+.keycode-off{background:none;border:0;color:var(--faint);font-size:13.5px;font-weight:600;text-decoration:underline;padding:8px 2px;min-height:40px}
+.keycode-off:hover{color:#fff}
+@media(max-width:640px){
+  .access-bar{padding:16px}
+  .access-email,.access-status{flex:1 1 100%}
+  .subscribe-toggle{width:100%}
+  .paywall{padding:24px 20px}
+  .copy-btn{width:100%}
+  .keycode-form{flex-direction:column}
+  .keycode-input{flex:none;width:100%}
+  .keycode-btn{width:100%;justify-content:center}
+}
+
 /* ---------- Footer ---------- */
 footer{border-top:1px solid var(--line);padding:52px 0 44px}
 .foot{display:flex;justify-content:space-between;gap:36px;flex-wrap:wrap}
@@ -911,7 +959,7 @@ function renderDetail(biz) {
   var riskEntryHtml = biz.slug === "otc" ?
     '<section class="detail-sec"><div class="wrap"><div class="risk-entry">' +
       "<div><p class=\"sec-label\">OTC tool</p><h2>Address Risk Check</h2>" +
-      "<p>Before you send or accept USDT or USDC, screen the counterparty address. We check TRON and Ethereum addresses against public risk intelligence and the Tether blacklist, and give you a clear verdict \u2014 in seconds, right in your browser.</p></div>" +
+      "<p>Before you send or accept USDT or USDC, screen the counterparty address. We check TRON and Ethereum addresses against public risk intelligence and the Tether blacklist, and give you a clear verdict \u2014 in seconds, right in your browser. Your first 3 checks are free.</p></div>" +
       '<a class="btn btn-primary" href="#/otc/address-check">Check an address \u2192</a>' +
     "</div></div></section>" : "";
 
@@ -1354,6 +1402,188 @@ function renderRiskResults(addr, chain, aml, amlError, tether, goplus, goplusErr
   return html;
 }
 
+/* ----- Access gating: 3 free checks, then 6.99 USDT / 30 days, or key code -----
+   Client-side only (static site): counts and subscription live in this browser's
+   localStorage. Payment is verified on-chain in the browser; the key code is
+   only ever compared as a SHA-256 hash. */
+var PAY_TRON = "TDZqmS6VNfcVrZH8af1ve8q8ykoPf77777";
+var PAY_ETH = "0x30Bf5dB228EdE33b3c85DE2A0AFE8d6ee0777777";
+var PRICE_UNITS = 6990000; /* 6.99 USDT at 6 decimals */
+var FREE_LIMIT = 3;
+var KEY_CODE_HASH = "466185c52b7af9e96de54daf189f3cf87379e98bdae91fd5022907964738ddc9";
+var LS_KEYS = {
+  device: "apexarc_arc_device_checks",
+  counts: "apexarc_arc_email_checks",
+  sub: "apexarc_arc_subscription",
+  usedTx: "apexarc_arc_used_tx",
+  key: "apexarc_arc_key_unlocked",
+  email: "apexarc_arc_email"
+};
+function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+function lsRemove(k) { try { localStorage.removeItem(k); } catch (e) {} }
+function lsJson(k, fallback) {
+  try { var v = JSON.parse(lsGet(k)); return v == null ? fallback : v; }
+  catch (e) { return fallback; }
+}
+function validEmail(email) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(email || "").trim());
+}
+function sha256Hex(text) {
+  if (window.crypto && crypto.subtle && window.TextEncoder) {
+    return crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)).then(function (buf) {
+      return Array.prototype.map.call(new Uint8Array(buf), function (b) {
+        return ("0" + b.toString(16)).slice(-2);
+      }).join("");
+    });
+  }
+  return Promise.reject(new Error("secure crypto unavailable"));
+}
+function emailKey(email) {
+  var norm = String(email || "").trim().toLowerCase();
+  return sha256Hex(norm).catch(function () {
+    var h1 = 5381, h2 = 52711, i, c;
+    for (i = 0; i < norm.length; i++) {
+      c = norm.charCodeAt(i);
+      h1 = ((h1 << 5) + h1 + c) >>> 0;
+      h2 = ((h2 << 5) + h2 + c) >>> 0;
+    }
+    return "fallback-" + h1.toString(16) + "-" + h2.toString(16);
+  });
+}
+function freeUsedFor(key) {
+  var counts = lsJson(LS_KEYS.counts, {});
+  var byEmail = Number(counts[key]) || 0;
+  var byDevice = Number(lsGet(LS_KEYS.device)) || 0;
+  return Math.max(byEmail, byDevice);
+}
+function recordFreeCheck(key) {
+  var counts = lsJson(LS_KEYS.counts, {});
+  counts[key] = (Number(counts[key]) || 0) + 1;
+  lsSet(LS_KEYS.counts, JSON.stringify(counts));
+  lsSet(LS_KEYS.device, String((Number(lsGet(LS_KEYS.device)) || 0) + 1));
+}
+function keyUnlocked() { return lsGet(LS_KEYS.key) === "1"; }
+function subscriptionFor(key) {
+  var sub = lsJson(LS_KEYS.sub, null);
+  if (sub && sub.emailKey === key && Number(sub.expiry) > Date.now()) return sub;
+  return null;
+}
+function resolveAccess(email) {
+  if (keyUnlocked()) return Promise.resolve({ mode: "key" });
+  if (!validEmail(email)) return Promise.resolve({ mode: "need-email" });
+  return emailKey(email).then(function (key) {
+    var sub = subscriptionFor(key);
+    if (sub) return { mode: "sub", key: key, expiry: Number(sub.expiry) };
+    var used = freeUsedFor(key);
+    return {
+      mode: used >= FREE_LIMIT ? "exhausted" : "free",
+      key: key, used: used, remaining: Math.max(0, FREE_LIMIT - used)
+    };
+  });
+}
+function fmtDate(ts) {
+  return new Date(ts).toLocaleDateString(undefined,
+    { day: "numeric", month: "short", year: "numeric" });
+}
+function amountAtLeast(hexValue) {
+  try {
+    if (typeof BigInt !== "undefined") return BigInt(hexValue) >= BigInt(PRICE_UNITS);
+  } catch (e) {}
+  return parseInt(hexValue, 16) >= PRICE_UNITS;
+}
+function ethRpc(method, params) {
+  var rpcs = [
+    "https://cloudflare-eth.com",
+    "https://ethereum-rpc.publicnode.com",
+    "https://rpc.ankr.com/eth",
+    "https://eth.llamarpc.com"
+  ];
+  function attempt(i) {
+    if (i >= rpcs.length) {
+      return Promise.reject(new Error("Ethereum network endpoints could not be reached. Check your connection and try again in a moment."));
+    }
+    return fetch(rpcs[i], {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: method, params: params })
+    }).then(function (r) {
+      if (!r.ok) throw new Error("rpc http " + r.status);
+      return r.json();
+    }).then(function (j) {
+      if (!j || j.error) throw new Error("rpc error");
+      if (j.result == null && i < rpcs.length - 1) return attempt(i + 1);
+      return j.result;
+    }).catch(function () { return attempt(i + 1); });
+  }
+  return attempt(0);
+}
+function verifyEthPayment(txid) {
+  return ethRpc("eth_getTransactionReceipt", [txid]).then(function (receipt) {
+    if (!receipt) {
+      throw new Error("That transaction was not found on Ethereum yet. If you have just sent it, wait for it to confirm, then verify again.");
+    }
+    if (receipt.status !== "0x1") {
+      throw new Error("That Ethereum transaction failed on-chain, so no payment was received. Please send a new payment and verify its hash.");
+    }
+    var transferTopic = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
+    var toTopic = "0x" + pad32(PAY_ETH.slice(2).toLowerCase());
+    var ok = (receipt.logs || []).some(function (log) {
+      return log && log.address && log.address.toLowerCase() === USDT_ETH.toLowerCase() &&
+        log.topics && log.topics[0] === transferTopic &&
+        log.topics[2] && String(log.topics[2]).toLowerCase() === toTopic &&
+        amountAtLeast(log.data);
+    });
+    if (!ok) {
+      throw new Error("No USDT (ERC-20) transfer of at least 6.99 to " + PAY_ETH + " was found in that transaction. Check the chain, token, amount and recipient address.");
+    }
+    return true;
+  });
+}
+function tronAddrMatches(value, payAddr) {
+  if (!value) return false;
+  var v = String(value).trim();
+  if (v === payAddr) return true;
+  var hex = tronAddressHex(payAddr);
+  if (!hex) return false;
+  var lower = v.toLowerCase().replace(/^0x/, "");
+  return lower === hex || lower === "41" + hex;
+}
+function trongridJson(url) {
+  return fetch(url).then(function (r) {
+    if (!r.ok) throw new Error("TronGrid returned HTTP " + r.status + ". Please try again in a moment.");
+    return r.json();
+  });
+}
+function verifyTronPayment(txid) {
+  return trongridJson("https://api.trongrid.io/v1/transactions/" + txid)
+    .then(function (j) {
+      var tx = j && j.data && j.data[0];
+      if (!tx) {
+        throw new Error("That transaction was not found on TRON yet. If you have just sent it, wait for it to confirm, then verify again.");
+      }
+      var ret = tx.ret && tx.ret[0] && tx.ret[0].contractRet;
+      if (ret && ret !== "SUCCESS") {
+        throw new Error("That TRON transaction did not succeed on-chain, so no payment was received. Please send a new payment and verify its hash.");
+      }
+      return trongridJson("https://api.trongrid.io/v1/transactions/" + txid + "/events");
+    })
+    .then(function (j) {
+      var events = (j && j.data) || [];
+      var ok = events.some(function (ev) {
+        if (!ev || ev.event_name !== "Transfer") return false;
+        if (!tronAddrMatches(ev.contract_address, USDT_TRON)) return false;
+        var r = ev.result || {};
+        if (!tronAddrMatches(r.to, PAY_TRON)) return false;
+        return Number(r.value) >= PRICE_UNITS;
+      });
+      if (!ok) {
+        throw new Error("No USDT (TRC-20) transfer of at least 6.99 to " + PAY_TRON + " was found in that transaction. Check the chain, token, amount and recipient address.");
+      }
+      return true;
+    });
+}
+
 function renderAddressCheck() {
   var otc = BIZ[0];
   document.getElementById("detailContent").innerHTML =
@@ -1365,14 +1595,21 @@ function renderAddressCheck() {
         '<span class="here">Address Risk Check</span></nav>' +
       '<p class="detail-num">01 \u2014 OTC Markets \u00b7 Tool</p>' +
       "<h1>Address Risk Check</h1>" +
-      '<p class="detail-lede">Screen a TRON or Ethereum address before you send or accept USDT or USDC. The check combines public risk intelligence from PublicAML, malicious-activity labels from GoPlus, and a direct query of the Tether (USDT) blacklist, and returns a clear verdict.</p>' +
+      '<p class="detail-lede">Screen a TRON or Ethereum address before you send or accept USDT or USDC. The check combines public risk intelligence from PublicAML, malicious-activity labels from GoPlus, and a direct query of the Tether (USDT) blacklist, and returns a clear verdict. Your first 3 checks are free; after that, unlimited checks are 6.99 USDT for 30 days.</p>' +
       '<div class="detail-actions"><a class="btn btn-ghost" href="#/otc">\u2190 Back to OTC Markets</a></div>' +
     "</div></div>" +
 
     '<section class="detail-sec"><div class="wrap"><div class="risk-tool">' +
       '<p class="sec-label">Screen an address</p>' +
       "<h2>Check before value moves.</h2>" +
-      '<p class="tool-lede">Paste an address \u2014 the chain is detected from its format (<span style="font-family:\'IBM Plex Mono\',monospace">T\u2026</span> for TRON, <span style="font-family:\'IBM Plex Mono\',monospace">0x\u2026</span> for Ethereum), or select it yourself.</p>' +
+      '<p class="tool-lede">Paste an address \u2014 the chain is detected from its format (<span style="font-family:\'IBM Plex Mono\',monospace">T\u2026</span> for TRON, <span style="font-family:\'IBM Plex Mono\',monospace">0x\u2026</span> for Ethereum), or select it yourself. Your first 3 checks are free.</p>' +
+      '<div class="access-bar">' +
+        '<span class="access-label">Access</span>' +
+        '<input class="access-email" id="accessEmail" type="email" autocomplete="email" spellcheck="false" ' +
+          'placeholder="Your email address" aria-label="Email address">' +
+        '<span class="access-status" id="accessStatus" aria-live="polite"></span>' +
+        '<button type="button" class="subscribe-toggle" id="subscribeToggle">Subscribe \u2014 6.99 USDT / 30 days</button>' +
+      "</div>" +
       '<div class="chain-switch" role="group" aria-label="Chain">' +
         '<button type="button" id="chainTron" aria-pressed="true">TRON</button>' +
         '<button type="button" id="chainEth" aria-pressed="false">Ethereum</button>' +
@@ -1382,9 +1619,50 @@ function renderAddressCheck() {
           'placeholder="T\u2026 (TRON) or 0x\u2026 (Ethereum)" aria-label="Wallet address">' +
         '<button class="btn btn-primary risk-check-btn" type="submit" id="riskCheckBtn">Check address</button>' +
       "</form>" +
-      '<p class="risk-hint">Checks run in your browser. The address you enter is sent only to PublicAML and GoPlus for risk intelligence, and to a public RPC endpoint (TronGrid or Ethereum) to query the Tether blacklist contract. ApexArc does not receive or store it.</p>' +
+      '<p class="risk-hint">Checks run in your browser. The address you enter is sent only to PublicAML and GoPlus for risk intelligence, and to a public RPC endpoint (TronGrid or Ethereum) to query the Tether blacklist contract. Your email is stored only in this browser, to count your free checks and hold your subscription \u2014 ApexArc does not receive it. Free checks are limited per email and per browser.</p>' +
       '<div id="riskError" hidden></div>' +
       '<div class="risk-results" id="riskResults" hidden aria-live="polite"></div>' +
+
+      '<div class="paywall" id="paywall" hidden>' +
+        "<h3>Unlimited checks \u2014 <span class=\"pay-price\">6.99 USDT for 30 days</span></h3>" +
+        "<p>Send at least <strong>6.99 USDT</strong> on TRON (TRC-20) or Ethereum (ERC-20) to the matching address below, then paste your transaction hash here. The payment is verified on-chain in your browser and unlimited checks activate immediately for 30 days.</p>" +
+        '<p class="pay-step">Step 1 \u2014 Send 6.99 USDT</p>' +
+        '<div class="pay-addr-row"><span class="pay-chain">TRON \u00b7 TRC-20</span>' +
+          '<span class="pay-addr">' + PAY_TRON + "</span>" +
+          '<button type="button" class="copy-btn" data-copy="' + PAY_TRON + '">Copy</button></div>' +
+        '<div class="pay-addr-row"><span class="pay-chain">Ethereum \u00b7 ERC-20</span>' +
+          '<span class="pay-addr">' + PAY_ETH + "</span>" +
+          '<button type="button" class="copy-btn" data-copy="' + PAY_ETH + '">Copy</button></div>' +
+        "<p class=\"pay-note\">Send only USDT, and only on the chain shown for each address. Payments sent on the wrong chain or in another token cannot be credited. Each transaction activates one subscription, in this browser, for the email entered above \u2014 so use the same browser and email you check with, and keep your transaction hash.</p>" +
+        '<p class="pay-step">Step 2 \u2014 Verify your payment</p>' +
+        '<p id="payForEmail"></p>' +
+        '<div class="chain-switch" role="group" aria-label="Payment chain" style="margin-top:16px">' +
+          '<button type="button" id="payChainTron" aria-pressed="true">TRON</button>' +
+          '<button type="button" id="payChainEth" aria-pressed="false">Ethereum</button>' +
+        "</div>" +
+        '<form class="risk-form" id="payForm">' +
+          '<input class="risk-input" id="payTx" type="text" autocomplete="off" spellcheck="false" ' +
+            'placeholder="Transaction hash" aria-label="Payment transaction hash">' +
+          '<button class="btn btn-primary risk-check-btn" type="submit" id="payVerifyBtn">Verify payment</button>' +
+        "</form>" +
+        '<div id="payMsg" hidden aria-live="polite"></div>' +
+        "<p class=\"pay-note\">Trouble verifying a payment you have made? Email <a href=\"mailto:hello@apexarc.io\" style=\"color:var(--bright);font-weight:700\">hello@apexarc.io</a> with your transaction hash.</p>" +
+      "</div>" +
+
+      '<div class="keycode">' +
+        "<h4>Have a key code?</h4>" +
+        "<p>Enter a key code to unlock unlimited checks in this browser, with no payment and no email required.</p>" +
+        '<form class="keycode-form" id="keyForm">' +
+          '<input class="keycode-input" id="keyCodeInput" type="text" autocomplete="off" spellcheck="false" ' +
+            'placeholder="Key code" aria-label="Key code">' +
+          '<button class="btn btn-ghost keycode-btn" type="submit" id="keyCodeBtn">Unlock</button>' +
+        "</form>" +
+        '<div class="keycode-active" id="keyActive" hidden>' +
+          "<span>Key code active \u2014 unlimited checks in this browser.</span>" +
+          '<button type="button" class="keycode-off" id="keyDeactivate">Deactivate</button>' +
+        "</div>" +
+        '<div id="keyMsg" hidden aria-live="polite"></div>' +
+      "</div>" +
     "</div></div></section>" +
 
     '<section class="detail-sec"><div class="wrap">' +
@@ -1416,58 +1694,296 @@ function renderAddressCheck() {
     if (detected) setChain(detected);
   });
 
+  /* ----- Access gating wiring ----- */
+  var emailInput = document.getElementById("accessEmail");
+  var statusEl = document.getElementById("accessStatus");
+  var subscribeToggle = document.getElementById("subscribeToggle");
+  var paywallEl = document.getElementById("paywall");
+  var payForEmailEl = document.getElementById("payForEmail");
+  var payMsgEl = document.getElementById("payMsg");
+  var payTxInput = document.getElementById("payTx");
+  var payVerifyBtn = document.getElementById("payVerifyBtn");
+  var keyForm = document.getElementById("keyForm");
+  var keyInput = document.getElementById("keyCodeInput");
+  var keyMsgEl = document.getElementById("keyMsg");
+  var keyActiveEl = document.getElementById("keyActive");
+  var payChain = "TRON";
+  var accessToken = 0;
+
+  var savedEmail = lsGet(LS_KEYS.email);
+  if (savedEmail) emailInput.value = savedEmail;
+
+  function showPaywall(scroll) {
+    paywallEl.hidden = false;
+    updatePayForEmail();
+    if (scroll) paywallEl.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  function updatePayForEmail() {
+    var email = emailInput.value.trim();
+    payForEmailEl.innerHTML = validEmail(email)
+      ? "This subscription will activate in this browser for <strong>" + esc(email) + "</strong>."
+      : "Enter your email in the Access box above first \u2014 the subscription activates in this browser for that email.";
+  }
+  function refreshKeyUi() {
+    var unlocked = keyUnlocked();
+    keyForm.hidden = unlocked;
+    keyActiveEl.hidden = !unlocked;
+  }
+  function refreshAccess() {
+    var token = ++accessToken;
+    refreshKeyUi();
+    return resolveAccess(emailInput.value).then(function (access) {
+      if (token !== accessToken) return access;
+      if (access.mode === "key") {
+        statusEl.innerHTML = '<span class="st-ok">Unlimited checks</span> \u2014 key code active.';
+        subscribeToggle.hidden = true;
+        paywallEl.hidden = true;
+      } else if (access.mode === "sub") {
+        statusEl.innerHTML = '<span class="st-ok">Unlimited checks</span> until <strong>' +
+          esc(fmtDate(access.expiry)) + "</strong>.";
+        subscribeToggle.hidden = false;
+        subscribeToggle.textContent = "Renew \u2014 6.99 USDT / 30 days";
+      } else if (access.mode === "free") {
+        statusEl.innerHTML = "<strong>" + access.remaining + " of " + FREE_LIMIT +
+          " free checks remaining</strong> \u2014 then 6.99 USDT for 30 days of unlimited checks.";
+        subscribeToggle.hidden = false;
+        subscribeToggle.textContent = "Subscribe \u2014 6.99 USDT / 30 days";
+      } else if (access.mode === "exhausted") {
+        statusEl.innerHTML = '<span class="st-warn">Free checks used up.</span> Subscribe for unlimited checks.';
+        subscribeToggle.hidden = false;
+        subscribeToggle.textContent = "Subscribe \u2014 6.99 USDT / 30 days";
+        showPaywall(false);
+      } else {
+        statusEl.innerHTML = "Enter your email to start \u2014 <strong>first " + FREE_LIMIT + " checks are free</strong>.";
+        subscribeToggle.hidden = false;
+        subscribeToggle.textContent = "Subscribe \u2014 6.99 USDT / 30 days";
+      }
+      updatePayForEmail();
+      return access;
+    });
+  }
+  emailInput.addEventListener("input", function () { refreshAccess(); });
+  subscribeToggle.addEventListener("click", function () {
+    if (paywallEl.hidden) showPaywall(true);
+    else paywallEl.hidden = true;
+  });
+
+  Array.prototype.forEach.call(document.querySelectorAll("[data-copy]"), function (copyBtn) {
+    copyBtn.addEventListener("click", function () {
+      var text = copyBtn.getAttribute("data-copy");
+      function done() {
+        copyBtn.textContent = "Copied \u2713";
+        setTimeout(function () { copyBtn.textContent = "Copy"; }, 1800);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(); });
+      } else fallbackCopy();
+      function fallbackCopy() {
+        var ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand("copy"); done(); } catch (e) {}
+        document.body.removeChild(ta);
+      }
+    });
+  });
+
+  var payTronBtn = document.getElementById("payChainTron");
+  var payEthBtn = document.getElementById("payChainEth");
+  function setPayChain(c) {
+    payChain = c;
+    payTronBtn.setAttribute("aria-pressed", c === "TRON" ? "true" : "false");
+    payEthBtn.setAttribute("aria-pressed", c === "ETH" ? "true" : "false");
+  }
+  payTronBtn.addEventListener("click", function () { setPayChain("TRON"); });
+  payEthBtn.addEventListener("click", function () { setPayChain("ETH"); });
+  payTxInput.addEventListener("input", function () {
+    var v = payTxInput.value.trim();
+    if (/^0x[0-9a-fA-F]{64}$/.test(v)) setPayChain("ETH");
+  });
+
+  function payMessage(ok, html) {
+    payMsgEl.className = "pay-msg " + (ok ? "pay-msg-ok" : "pay-msg-err");
+    payMsgEl.innerHTML = html;
+    payMsgEl.hidden = false;
+  }
+  document.getElementById("payForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var email = emailInput.value.trim();
+    if (!validEmail(email)) {
+      payMessage(false, "Enter a valid email in the Access box above first \u2014 the subscription activates in this browser for that email.");
+      emailInput.focus();
+      emailInput.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
+    var txid = payTxInput.value.trim();
+    if (payChain === "ETH") {
+      if (!/^0x[0-9a-fA-F]{64}$/.test(txid)) {
+        payMessage(false, "That does not look like an Ethereum transaction hash (0x followed by 64 hex characters). Check it and try again.");
+        return;
+      }
+    } else {
+      txid = txid.replace(/^0x/i, "");
+      if (!/^[0-9a-fA-F]{64}$/.test(txid)) {
+        payMessage(false, "That does not look like a TRON transaction hash (64 hex characters). Check it and try again.");
+        return;
+      }
+    }
+    var usedKey = payChain + ":" + txid.toLowerCase();
+    var used = lsJson(LS_KEYS.usedTx, []);
+    if (used.indexOf(usedKey) !== -1) {
+      payMessage(false, "That transaction has already been used to activate a subscription in this browser. Each transaction activates one subscription \u2014 please make a new payment to extend or renew.");
+      return;
+    }
+    payVerifyBtn.disabled = true;
+    payVerifyBtn.textContent = "Verifying on-chain\u2026";
+    payMsgEl.hidden = true;
+    var verify = payChain === "ETH" ? verifyEthPayment(txid) : verifyTronPayment(txid);
+    verify.then(function () {
+      return emailKey(email).then(function (key) {
+        var existing = subscriptionFor(key);
+        var base = existing ? Math.max(Date.now(), Number(existing.expiry)) : Date.now();
+        var expiry = base + 30 * 24 * 60 * 60 * 1000;
+        lsSet(LS_KEYS.sub, JSON.stringify({
+          emailKey: key, expiry: expiry, tx: usedKey, chain: payChain
+        }));
+        used.push(usedKey);
+        lsSet(LS_KEYS.usedTx, JSON.stringify(used));
+        lsSet(LS_KEYS.email, email);
+        payMessage(true, "<strong>Payment verified \u2014 unlimited checks are active</strong> in this browser for " +
+          esc(email) + " until <strong>" + esc(fmtDate(expiry)) + "</strong>. You can check addresses above now.");
+        payTxInput.value = "";
+        refreshAccess();
+      });
+    }).catch(function (err) {
+      payMessage(false, esc(err && err.message ? err.message :
+        "Payment could not be verified. Check the hash and try again in a moment."));
+    }).then(function () {
+      payVerifyBtn.disabled = false;
+      payVerifyBtn.textContent = "Verify payment";
+    });
+  });
+
+  function keyMessage(ok, text) {
+    keyMsgEl.className = "pay-msg " + (ok ? "pay-msg-ok" : "pay-msg-err");
+    keyMsgEl.textContent = text;
+    keyMsgEl.hidden = false;
+  }
+  keyForm.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var code = keyInput.value.trim();
+    if (!code) {
+      keyMessage(false, "Enter a key code first.");
+      return;
+    }
+    sha256Hex(code).then(function (hash) {
+      if (hash === KEY_CODE_HASH) {
+        lsSet(LS_KEYS.key, "1");
+        keyInput.value = "";
+        keyMessage(true, "Key code accepted \u2014 unlimited checks are unlocked in this browser.");
+        refreshAccess();
+      } else {
+        keyMessage(false, "That key code is not valid.");
+      }
+    }).catch(function () {
+      keyMessage(false, "Key codes cannot be verified in this browser context. Try opening this page over HTTPS in a current browser.");
+    });
+  });
+  document.getElementById("keyDeactivate").addEventListener("click", function () {
+    lsRemove(LS_KEYS.key);
+    keyMsgEl.hidden = true;
+    refreshAccess();
+  });
+
+  refreshAccess();
+
   document.getElementById("riskForm").addEventListener("submit", function (e) {
     e.preventDefault();
     var addr = input.value.trim();
     var detected = detectChain(addr);
     errorEl.hidden = true;
     errorEl.innerHTML = "";
-    if (!detected) {
-      errorEl.className = "risk-error";
-      errorEl.innerHTML = "That does not look like a valid TRON (T\u2026, 34 characters) or Ethereum (0x\u2026, 42 characters) address. Check it and try again.";
-      errorEl.hidden = false;
-      return;
-    }
-    if (detected !== chain) setChain(detected);
-    btn.disabled = true;
-    btn.textContent = "Checking\u2026";
-    resultsEl.hidden = false;
-    resultsEl.innerHTML = '<p class="risk-hint" style="margin:0">Querying PublicAML, GoPlus and the Tether blacklist contract\u2026</p>';
-
-    var amlPromise = checkPublicAml(addr, chain).then(
-      function (data) { return { data: data, error: null }; },
-      function (err) { return { data: null, error: err && err.message ? err.message : "network" }; }
-    );
-    var goplusPromise = checkGoPlus(addr, chain).then(
-      function (data) { return { data: data, error: null }; },
-      function (err) { return { data: null, error: err && err.message ? err.message : "network" }; }
-    );
-    var tetherPromise = chain === "TRON" ? checkTetherTron(addr) : checkTetherEth(addr);
-
-    Promise.all([amlPromise, tetherPromise, goplusPromise]).then(function (res) {
-      var aml = res[0], tether = res[1], goplus = res[2];
-      if (aml.error) {
-        var msg = aml.error === "rate"
-          ? "PublicAML rate limit reached \u2014 the PublicAML risk score is unavailable for this check."
-          : aml.error === "auth401"
-            ? "PublicAML returned 401 from this connection \u2014 the PublicAML risk score is unavailable here."
-            : aml.error === "auth"
-              ? "PublicAML declined the request (authorisation) \u2014 the PublicAML risk score is unavailable right now."
-              : "The PublicAML risk score could not be retrieved (network or service error).";
-        msg += goplus.data && tether !== "unknown"
-          ? " The verdict below is based on GoPlus address labels and the Tether blacklist. You can also run the address directly at "
-          : goplus.data
-            ? " The GoPlus labels below still apply, but the Tether blacklist could not be verified. You can also run the address directly at "
-            : tether !== "unknown"
-              ? " GoPlus labels were also unavailable; the Tether blacklist result below still applies. You can also run the address directly at "
-              : " GoPlus labels were also unavailable and the Tether blacklist could not be verified. You can also run the address directly at ";
+    resolveAccess(emailInput.value).then(function (access) {
+      if (access.mode === "need-email") {
         errorEl.className = "risk-error";
-        errorEl.innerHTML = esc(msg) + '<a href="https://publicaml.org" target="_blank" rel="noopener">publicaml.org</a>.';
+        errorEl.innerHTML = "Enter a valid email address in the Access box above to run a check \u2014 your first " +
+          FREE_LIMIT + " checks are free.";
         errorEl.hidden = false;
+        emailInput.focus();
+        emailInput.scrollIntoView({ behavior: "smooth", block: "center" });
+        return;
       }
-      resultsEl.innerHTML = renderRiskResults(addr, chain, aml.data, aml.error, tether, goplus.data, goplus.error);
-      btn.disabled = false;
-      btn.textContent = "Check address";
+      if (access.mode === "exhausted") {
+        errorEl.className = "risk-error";
+        errorEl.innerHTML = "You have used your " + FREE_LIMIT +
+          " free checks. Subscribe below for 30 days of unlimited checks (6.99 USDT), or enter a key code.";
+        errorEl.hidden = false;
+        showPaywall(true);
+        return;
+      }
+      if (!detected) {
+        errorEl.className = "risk-error";
+        errorEl.innerHTML = "That does not look like a valid TRON (T\u2026, 34 characters) or Ethereum (0x\u2026, 42 characters) address. Check it and try again.";
+        errorEl.hidden = false;
+        return;
+      }
+      if (detected !== chain) setChain(detected);
+      if (validEmail(emailInput.value)) lsSet(LS_KEYS.email, emailInput.value.trim());
+      btn.disabled = true;
+      btn.textContent = "Checking\u2026";
+      resultsEl.hidden = false;
+      resultsEl.innerHTML = '<p class="risk-hint" style="margin:0">Querying PublicAML, GoPlus and the Tether blacklist contract\u2026</p>';
+
+      var amlPromise = checkPublicAml(addr, chain).then(
+        function (data) { return { data: data, error: null }; },
+        function (err) { return { data: null, error: err && err.message ? err.message : "network" }; }
+      );
+      var goplusPromise = checkGoPlus(addr, chain).then(
+        function (data) { return { data: data, error: null }; },
+        function (err) { return { data: null, error: err && err.message ? err.message : "network" }; }
+      );
+      var tetherPromise = chain === "TRON" ? checkTetherTron(addr) : checkTetherEth(addr);
+
+      Promise.all([amlPromise, tetherPromise, goplusPromise]).then(function (res) {
+        var aml = res[0], tether = res[1], goplus = res[2];
+        if (aml.error) {
+          var msg = aml.error === "rate"
+            ? "PublicAML rate limit reached \u2014 the PublicAML risk score is unavailable for this check."
+            : aml.error === "auth401"
+              ? "PublicAML returned 401 from this connection \u2014 the PublicAML risk score is unavailable here."
+              : aml.error === "auth"
+                ? "PublicAML declined the request (authorisation) \u2014 the PublicAML risk score is unavailable right now."
+                : "The PublicAML risk score could not be retrieved (network or service error).";
+          msg += goplus.data && tether !== "unknown"
+            ? " The verdict below is based on GoPlus address labels and the Tether blacklist. You can also run the address directly at "
+            : goplus.data
+              ? " The GoPlus labels below still apply, but the Tether blacklist could not be verified. You can also run the address directly at "
+              : tether !== "unknown"
+                ? " GoPlus labels were also unavailable; the Tether blacklist result below still applies. You can also run the address directly at "
+                : " GoPlus labels were also unavailable and the Tether blacklist could not be verified. You can also run the address directly at ";
+          errorEl.className = "risk-error";
+          errorEl.innerHTML = esc(msg) + '<a href="https://publicaml.org" target="_blank" rel="noopener">publicaml.org</a>.';
+          errorEl.hidden = false;
+        }
+        resultsEl.innerHTML = renderRiskResults(addr, chain, aml.data, aml.error, tether, goplus.data, goplus.error);
+        btn.disabled = false;
+        btn.textContent = "Check address";
+        /* Count only completed checks against the free allowance: if no data
+           source responded at all, the check is not counted. */
+        var completed = !!(aml.data || goplus.data || tether !== "unknown");
+        if (access.mode === "free" && completed) {
+          recordFreeCheck(access.key);
+          refreshAccess();
+        } else if (access.mode === "free" && !completed) {
+          var note = document.createElement("p");
+          note.className = "risk-hint";
+          note.textContent = "No data source responded, so this attempt was not counted against your free checks.";
+          resultsEl.appendChild(note);
+        }
+      });
     });
   });
 }
